@@ -1,0 +1,173 @@
+/* Scene 4 manifesto (Gemini): giant statement filling from #404040 to #FFFFFF word-by-word
+   over p 0-.85 while 4 parallax reels drift past behind and in front of the type. */
+.manifesto {
+  --len: 300vh;
+  background: var(--black);
+  color: var(--white);
+}
+
+.manifesto .stage {
+  display: grid;
+  place-items: center;
+  padding: clamp(76px, 10vh, 110px) var(--gutter) clamp(40px, 6vh, 72px);
+}
+
+.manifesto-text {
+  position: relative;
+  z-index: 2;
+  max-width: min(1320px, 100%);
+  font-size: clamp(34px, 6.8vw, 116px);
+  line-height: .94;
+  letter-spacing: -.01em;
+  pointer-events: none;
+}
+
+.manifesto-text span {
+  display: inline-block;
+  margin-right: .14em;
+  --t: calc(var(--i) / 19 * .77);
+  --w: clamp(0, (var(--p) - var(--t)) / .08, 1);
+  color: var(--muted-dark);
+  color: color-mix(in srgb, var(--white) calc(var(--w) * 100%), var(--muted-dark));
+}
+
+.manifesto-reels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.manifesto-reels .reel {
+  position: absolute;
+  top: 50%;
+  left: var(--x, 10vw);
+  width: var(--rw, clamp(96px, 12vw, 190px));
+  z-index: var(--z, 1);
+  pointer-events: auto;
+  transform:
+    translate3d(calc(var(--dx, 0vw) * var(--p)), calc(var(--y0, 60vh) + (var(--y1, -80vh) - var(--y0, 60vh)) * var(--p)), 0)
+    rotate(calc(var(--r0, -6deg) + (var(--r1, 4deg) - var(--r0, -6deg)) * var(--p)));
+  will-change: transform;
+}
+
+.manifesto-reels .reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid rgb(255 255 255 / .16);
+  outline-offset: -1px;
+  background: rgb(14 14 14 / .44);
+  pointer-events: none;
+}
+
+.js:not(.rm) .manifesto-reels:has(.reel:focus-visible) {
+  z-index: 3;
+}
+
+.js:not(.rm) .manifesto-reels .reel:focus-visible {
+  top: auto;
+  bottom: 24px;
+  transform: none;
+  z-index: 4;
+}
+
+.manifesto-reels .reel:is(:hover, :focus-visible)::after,
+:is(.rm, html:not(.js)) .manifesto-reels .reel::after {
+  background: transparent;
+}
+
+.m-reel-1 {
+  --x: 5vw;
+  --rw: clamp(104px, 13.5vw, 215px);
+  --z: 1;
+  --dx: 3vw;
+  --y0: 14vh;
+  --y1: -92vh;
+  --r0: -7deg;
+  --r1: 4deg;
+}
+
+.m-reel-2 {
+  --x: 76vw;
+  --rw: clamp(92px, 11.5vw, 182px);
+  --z: 3;
+  --dx: -4vw;
+  --y0: 36vh;
+  --y1: -108vh;
+  --r0: 8deg;
+  --r1: -5deg;
+}
+
+.m-reel-3 {
+  --x: 54vw;
+  --rw: clamp(86px, 10.5vw, 168px);
+  --z: 1;
+  --dx: 4vw;
+  --y0: 78vh;
+  --y1: -116vh;
+  --r0: -10deg;
+  --r1: 6deg;
+}
+
+.m-reel-4 {
+  --x: 22vw;
+  --rw: clamp(96px, 12vw, 190px);
+  --z: 3;
+  --dx: -2vw;
+  --y0: 96vh;
+  --y1: -98vh;
+  --r0: 5deg;
+  --r1: -7deg;
+}
+
+@media (max-width: 820px) {
+  .manifesto-text {
+    font-size: clamp(32px, 9.4vw, 64px);
+  }
+
+  .m-reel-1 { --x: 4vw;  --rw: clamp(74px, 23vw, 130px); }
+  .m-reel-2 { --x: 68vw; --rw: clamp(70px, 21vw, 120px); }
+  .m-reel-3 { --x: 44vw; --rw: clamp(68px, 20vw, 116px); }
+  .m-reel-4 { --x: 16vw; --rw: clamp(72px, 22vw, 124px); }
+}
+
+/* Reduced motion / no-JS: show finished white statement with reels cleanly laid out below */
+.rm .manifesto .stage,
+html:not(.js) .manifesto .stage {
+  display: grid;
+  justify-items: start;
+  gap: clamp(32px, 5vh, 56px);
+  padding-block: clamp(72px, 10vh, 120px);
+}
+
+.rm .manifesto-text span,
+html:not(.js) .manifesto-text span {
+  --w: 1;
+  color: var(--white);
+}
+
+.rm .manifesto-reels,
+html:not(.js) .manifesto-reels {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  width: 100%;
+  pointer-events: auto;
+}
+
+.rm .manifesto-reels .reel,
+html:not(.js) .manifesto-reels .reel {
+  position: static;
+  width: 100%;
+  transform: none;
+}
+
+@media (max-width: 820px) {
+  .rm .manifesto-reels,
+  html:not(.js) .manifesto-reels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

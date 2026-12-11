@@ -1,0 +1,112 @@
+.track {
+  --len: calc(100vh + 400vw);
+  --track-position: calc(var(--p) * 4);
+  background: var(--black);
+}
+
+.js .track > .stage {
+  overflow: clip;
+}
+
+.track-strip {
+  display: flex;
+  height: 100%;
+  transform: translateX(calc(var(--track-position) * -100%));
+}
+
+.track-panel {
+  --offset: clamp(-1, var(--track-position) - var(--panel), 1);
+  --highlight: calc(1 - max(var(--offset), -1 * var(--offset)));
+  flex: 0 0 100%;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding-block: 64px 36px;
+}
+
+.track-panel:nth-child(1) { --panel: 0; }
+.track-panel:nth-child(2) { --panel: 1; }
+.track-panel:nth-child(3) { --panel: 2; }
+.track-panel:nth-child(4) { --panel: 3; }
+.track-panel:nth-child(5) { --panel: 4; }
+
+.track-word {
+  font-size: min(17vw, 29svh);
+  white-space: nowrap;
+  letter-spacing: -.035em;
+  color: color-mix(in srgb, var(--white), var(--red) calc(var(--highlight) * 100%));
+  translate: calc(var(--offset) * 12vw) 0;
+}
+
+.track-panel:is(:first-child, :nth-child(4)) .track-word {
+  font-size: min(14.2vw, 29svh);
+}
+
+.track-reels {
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(6px, 1.6vw, 28px);
+  margin-top: calc(-1 * min(2vw, 3svh));
+  translate: calc(var(--offset) * 12vw) 0;
+}
+
+.track-reels .reel {
+  flex: none;
+  width: min(19.5vw, 25svh);
+  border-radius: clamp(3px, .65vw, 12px);
+  translate: 0 calc(var(--stagger) + var(--offset) * var(--drift));
+}
+
+.track-reels .reel:nth-child(odd) {
+  --stagger: calc(-1 * min(1vw, 2svh));
+  --drift: -2svh;
+}
+
+.track-reels .reel:nth-child(even) {
+  --stagger: min(1vw, 2svh);
+  --drift: 2svh;
+}
+
+.track-panel:nth-child(2) .reel { width: min(36vw, 32svh); }
+.track-panel:nth-child(3) .reel { width: min(29vw, 31svh); }
+
+.track-panel-wide .track-reels .reel {
+  --stagger: 0px;
+  aspect-ratio: 16 / 9;
+  width: min(76vw, 89svh);
+}
+
+/* Bring a panel into view when a keyboard user tabs to one of its reels. */
+.track:has(.track-panel:nth-child(1) .reel:focus-visible) { --track-position: 0; }
+.track:has(.track-panel:nth-child(2) .reel:focus-visible) { --track-position: 1; }
+.track:has(.track-panel:nth-child(3) .reel:focus-visible) { --track-position: 2; }
+.track:has(.track-panel:nth-child(4) .reel:focus-visible) { --track-position: 3; }
+.track:has(.track-panel:nth-child(5) .reel:focus-visible) { --track-position: 4; }
+
+:is(.rm, html:not(.js)) .track-strip {
+  display: block;
+  transform: none;
+}
+
+:is(.rm, html:not(.js)) .track-panel {
+  --offset: 0;
+  min-height: min(70svh, 760px);
+  padding-block: clamp(36px, 8svh, 92px);
+}
+
+:is(.rm, html:not(.js)) .track-panel + .track-panel {
+  border-top: 1px solid color-mix(in srgb, var(--white) 30%, var(--black));
+}
+
+@media (max-width: 820px) {
+  .track-panel { padding-inline: 8px; }
+  .track-reels .reel { width: min(22.6vw, 26svh); }
+  .track-panel:nth-child(2) .reel { width: min(44vw, 33svh); }
+  .track-panel:nth-child(3) .reel,
+  .track-panel:nth-child(4) .reel { width: min(30vw, 29svh); }
+  .track-panel-wide .track-reels .reel { width: min(94vw, 89svh); }
+}
+

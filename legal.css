@@ -1,0 +1,222 @@
+/* Castiro v3 legal pages: Anton title hero with subtle scroll slide (--e)
+   over a high-contrast grey (#D9D9D9) two-column reading layout. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 100px;
+  }
+}
+
+.legal-hero {
+  background: var(--black);
+  color: var(--white);
+  padding: clamp(124px, 16vh, 176px) 0 clamp(48px, 7vh, 88px);
+  overflow-x: clip;
+  border-bottom: 2px solid var(--red);
+}
+
+.legal-title {
+  font-size: clamp(52px, 10.5vw, 172px);
+  max-width: 12ch;
+  translate: calc((1 - var(--e)) * 10vw) 0;
+  will-change: translate;
+}
+
+.legal-meta {
+  margin-top: clamp(20px, 3vh, 32px);
+  color: var(--muted-dark);
+  line-height: 1.7;
+}
+
+.legal-body {
+  padding: clamp(56px, 9vh, 112px) 0 clamp(72px, 11vh, 136px);
+}
+
+.legal-shell {
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+}
+
+.legal-toc {
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.legal-toc-title {
+  margin-bottom: 14px;
+  color: var(--muted-light);
+}
+
+.legal-toc ol {
+  list-style: none;
+  padding: 0;
+  border-left: 2px solid rgb(14 14 14 / .18);
+}
+
+.legal-toc a {
+  display: block;
+  padding: 7px 0 7px 16px;
+  margin-left: -2px;
+  border-left: 2px solid transparent;
+  color: var(--muted-light);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color .18s, border-color .18s;
+}
+
+.legal-toc a:hover,
+.legal-toc a:focus-visible {
+  color: var(--red);
+  border-left-color: var(--red);
+}
+
+.legal-content {
+  max-width: 70ch;
+  font-size: clamp(15px, 1.12vw, 17px);
+  line-height: 1.75;
+  color: var(--black);
+}
+
+.legal-content > * + * {
+  margin-top: 18px;
+}
+
+.legal-content h2 {
+  margin-top: clamp(44px, 6vh, 64px);
+  padding-top: 22px;
+  border-top: 2px solid rgb(14 14 14 / .18);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: .96;
+  letter-spacing: -.005em;
+  text-transform: uppercase;
+  color: var(--black);
+  scroll-margin-top: 100px;
+}
+
+.legal-content > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.legal-content h3 {
+  margin-top: 28px;
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.35;
+  color: var(--black);
+}
+
+.legal-content p,
+.legal-content li {
+  color: #1c1c1c;
+}
+
+.legal-content strong {
+  color: var(--black);
+  font-weight: 800;
+}
+
+.legal-content a:not(.legal-back-top) {
+  color: var(--black);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.legal-content a:not(.legal-back-top):hover {
+  color: var(--red);
+}
+
+.legal-content ul,
+.legal-content ol.legal-list {
+  padding-left: 22px;
+}
+
+.legal-content li + li {
+  margin-top: 8px;
+}
+
+.legal-content li::marker {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.legal-content code {
+  font-family: var(--mono);
+  font-size: .88em;
+  padding: 2px 6px;
+  background: rgb(14 14 14 / .08);
+}
+
+.legal-callout {
+  padding: 4px 0 4px 20px;
+  border-left: 4px solid var(--red);
+  color: var(--black);
+  font-size: clamp(14.5px, 1.08vw, 16px);
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+.legal-back-top {
+  display: inline-block;
+  margin-top: 52px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--black);
+  color: var(--black);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color .18s, border-color .18s;
+}
+
+.legal-back-top:hover {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+
+.foot-grid a[aria-current="page"] {
+  color: var(--red);
+}
+
+@media (max-width: 820px) {
+  html {
+    scroll-padding-top: 112px;
+  }
+
+  .legal-hero {
+    padding-top: 124px;
+  }
+
+  .legal-shell {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .legal-toc {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 24px;
+    border-bottom: 2px solid var(--black);
+  }
+
+  .legal-content h2 {
+    scroll-margin-top: 112px;
+  }
+}
+
+.rm .legal-title {
+  translate: 0 0;
+}

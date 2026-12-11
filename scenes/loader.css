@@ -1,0 +1,70 @@
+.loader[hidden] { display: none; }
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--black);
+  color: var(--white);
+  overflow: hidden;
+  transition: clip-path 0.8s ease;
+}
+
+.loader-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.loader-grid {
+  display: grid;
+  grid-template-columns: repeat(17, 1fr);
+  gap: 3px;
+  width: min(272px, 72vw);
+  aspect-ratio: 17 / 18;
+}
+
+.loader-grid span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: transparent;
+}
+
+.loader-grid .px-w {
+  background: var(--white);
+}
+
+.loader-grid .px-r {
+  background: var(--red);
+}
+
+.loader-footer {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  left: 20px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.loader-label {
+  color: var(--muted-dark);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+#load-count {
+  font-family: var(--display);
+  font-size: clamp(44px, 9vw, 96px);
+  line-height: 0.85;
+  letter-spacing: 0.02em;
+  color: var(--white);
+}
+

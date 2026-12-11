@@ -1,0 +1,91 @@
+.views > .stage {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.views-spiral {
+  --spiral-size: min(100cqw, 100svh);
+  --unit: calc(var(--spiral-size) / 100);
+  --unwind: clamp(0, var(--p) / .55, 1);
+  --unwind-ease: calc(1 - (1 - var(--unwind)) * (1 - var(--unwind)));
+  --drift: clamp(0, (var(--p) - .55) / .45, 1);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--spiral-size);
+  aspect-ratio: 1;
+  transform:
+    rotate(calc(-90deg * (1 - var(--unwind-ease)) + 40deg * var(--drift)))
+    scale(calc(.35 + .65 * var(--unwind-ease)));
+  will-change: transform;
+}
+
+.views-spiral .reel {
+  --t: calc(var(--i) / 21);
+  --size-curve: calc(.3 * var(--t) + .7 * var(--t) * var(--t));
+  --h: calc(var(--unit) * (3 + 18 * var(--size-curve)));
+  --r: calc(var(--unit) * (14 + 24.5 * var(--t) + (1.5 + 1.5 * var(--t)) * var(--drift)));
+  --theta: calc((-150 + var(--i) * 30.5) * 1deg);
+  grid-area: 1 / 1;
+  width: calc(var(--h) * 9 / 16);
+  height: var(--h);
+  border-radius: clamp(2px, calc(var(--h) * .08), 14px);
+  transform:
+    translate(
+      calc(cos(var(--theta)) * var(--r)),
+      calc(sin(var(--theta)) * var(--r))
+    )
+    rotate(calc(var(--theta) - 6deg));
+}
+
+.views-spiral .reel:focus-visible {
+  z-index: 4;
+}
+
+.views-spiral:has(.reel:focus-visible) {
+  --unwind: 1;
+  z-index: 3;
+}
+
+.views-heading {
+  --unit: calc(min(100cqw, 100svh) / 100);
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: clamp(4px, calc(var(--unit) * 1.1), 14px);
+  padding: clamp(6px, calc(var(--unit) * 1.4), 18px) clamp(10px, calc(var(--unit) * 2.2), 26px);
+  text-align: center;
+  white-space: nowrap;
+  background: var(--grey);
+  pointer-events: none;
+}
+
+.views-number {
+  font-size: clamp(38px, calc(var(--unit) * 11.5), 140px);
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.views-heading .mono {
+  font-size: clamp(9px, calc(var(--unit) * 2), 16px);
+  font-weight: 400;
+}
+
+@media (max-width: 699px) {
+  .views-spiral .reel:nth-child(-n+6) {
+    display: none;
+  }
+}
+
+:is(.rm, html:not(.js)) .views > .stage {
+  position: relative !important;
+  inset: auto;
+  overflow: clip;
+}

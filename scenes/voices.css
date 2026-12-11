@@ -1,0 +1,143 @@
+/* Scene 8 voices (Gemini): 6 full-screen sticky-stacking testimonial panels
+   alternating black, grey and red, followed by the 27-clients review bar. */
+.voices {
+  position: relative;
+  background: var(--black);
+}
+
+.voices-stack {
+  position: relative;
+}
+
+.voice-panel {
+  position: sticky;
+  top: 0;
+  z-index: var(--z, 1);
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: clamp(78px, 11vh, 118px) 0 clamp(36px, 6vh, 72px);
+}
+
+.voice-panel.is-black {
+  background: var(--black);
+  color: var(--white);
+}
+
+.voice-panel.is-grey {
+  background: var(--grey);
+  color: var(--black);
+}
+
+.voice-panel.is-red {
+  background: var(--red);
+  color: var(--black);
+}
+
+.voice-grid {
+  display: block;
+}
+
+.voice-figure {
+  display: grid;
+  gap: clamp(22px, 4vh, 42px);
+}
+
+.voice-quote {
+  font-size: clamp(28px, min(6.5vw, 10svh), 96px);
+  line-height: .96;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+.voice-who {
+  display: grid;
+  gap: 4px;
+}
+
+.voice-who cite {
+  font-style: normal;
+  font-weight: 800;
+  font-size: clamp(18px, 1.8vw, 26px);
+  line-height: 1.2;
+}
+
+.voice-panel.is-black .voice-who .mono {
+  color: var(--muted-dark);
+}
+
+.voice-panel.is-grey .voice-who .mono {
+  color: var(--muted-light);
+}
+
+.voice-panel.is-red .voice-who .mono {
+  color: var(--black);
+}
+
+.voice-poster {
+  width: 100%;
+}
+
+.voice-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid rgb(255 255 255 / .16);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+.voice-panel.is-grey .voice-poster::after {
+  outline-color: rgb(14 14 14 / .16);
+}
+
+.voices-foot {
+  position: relative;
+  z-index: 7;
+  background: var(--black);
+  color: var(--white);
+  padding: clamp(32px, 5vh, 56px) 0;
+  border-top: 1px solid rgb(255 255 255 / .16);
+}
+
+.voices-foot-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.voices-count {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: clamp(15px, 1.4vw, 20px);
+  font-weight: 700;
+}
+
+.voices-count b {
+  font-size: clamp(40px, 5vw, 72px);
+  line-height: .9;
+  color: var(--red);
+}
+
+@media (max-width: 820px) {
+  .voice-quote {
+    font-size: clamp(26px, 7.6vw, 48px);
+  }
+
+  .voice-poster {
+    width: clamp(68px, 20vw, 108px);
+    border-radius: 10px;
+  }
+}
+
+/* Reduced motion: stack in normal flow instead of overlapping sticky layers */
+:is(.rm, html:not(.js)) .voice-panel {
+  position: static;
+  min-height: auto;
+  padding-block: clamp(56px, 9vh, 96px);
+}

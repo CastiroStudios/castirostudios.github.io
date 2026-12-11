@@ -1,5 +1,5 @@
 (() => {
-  const packages = {single:{label:'Single video',count:1,base:10},batch:{label:'10-video package',count:10,base:50},campaign:{label:'20-video package',count:20,base:100},sample:{label:'Free sample',count:1,base:0}};
+  const packages = {single:{label:'Single video',count:1,base:17},batch:{label:'10-video package',count:10,base:89},campaign:{label:'20-video package',count:20,base:200},sample:{label:'Free sample',count:1,base:0}};
   const extras = {motion:{label:'Motion graphics',price:5},ai:{label:'AI-assisted production',price:5},voice:{label:'ElevenLabs voiceover',price:3}};
   function calculate(key,duration,selected) {
     const p=packages[key];

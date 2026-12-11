@@ -1,0 +1,188 @@
+/* Scene 2 deck (Gemini): fanned 5-reel deck beside the headline & stats.
+   --spread: 0..1 over p .2-.6 (fan straightens & spreads into a row),
+   --out:    0..1 over p .3-.65 (headline, stats & buttons slide up and out),
+   --sweep:  0..1 over p .7-1  (reel row scales up and slides left off screen). */
+.deck {
+  --len: 350vh;
+  background: var(--black);
+  color: var(--white);
+}
+
+.deck .stage {
+  --spread: clamp(0, (var(--p) - .2) / .4, 1);
+  --out: clamp(0, (var(--p) - .3) / .35, 1);
+  --sweep: clamp(0, (var(--p) - .7) / .3, 1);
+  display: grid;
+  align-items: center;
+  padding: clamp(76px, 10vh, 110px) var(--gutter) clamp(28px, 4vh, 48px);
+}
+
+.deck-copy {
+  position: relative;
+  z-index: 2;
+  max-width: min(620px, 46vw);
+  transform: translateY(calc(var(--out) * -115vh));
+  will-change: transform;
+}
+
+.deck-h {
+  font-size: clamp(44px, 6.8vw, 124px);
+  line-height: .9;
+}
+
+.deck-h .script {
+  font-size: 1.05em;
+  line-height: .9;
+}
+
+.deck-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(16px, 3vw, 44px);
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(20px, 3.2vh, 36px);
+}
+
+.deck-stats li {
+  display: grid;
+  gap: 2px;
+}
+
+.deck-stats b {
+  font-size: clamp(28px, 3.2vw, 52px);
+  line-height: .95;
+}
+
+.deck-stats .mono {
+  color: var(--muted-dark);
+}
+
+.deck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(20px, 3.2vh, 34px);
+}
+
+.deck-reels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 22px);
+  padding-inline: var(--gutter);
+  pointer-events: none;
+  transform: translateX(calc((1 - var(--spread)) * 25vw - var(--sweep) * 75vw)) scale(calc(1 + var(--sweep) * .26));
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.deck-reels .reel {
+  flex: 0 0 auto;
+  width: clamp(118px, 14.5vw, 236px);
+  pointer-events: auto;
+  transform:
+    translateX(calc((1 - var(--spread)) * var(--k) * -75%))
+    translateY(calc((1 - var(--spread)) * var(--arc, 0px)))
+    rotate(calc((1 - var(--spread)) * var(--rot, 0deg)));
+  transform-origin: 50% 85%;
+  z-index: var(--z, 1);
+  will-change: transform;
+}
+
+.deck-reels .reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid rgb(255 255 255 / .16);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+@media (max-width: 820px) {
+  .deck .stage {
+    align-items: start;
+    padding-top: clamp(112px, 20svh, 184px);
+  }
+
+  .deck-copy {
+    max-width: none;
+  }
+
+  .deck-h {
+    font-size: clamp(36px, 10.6vw, 68px);
+  }
+
+  .deck-reels {
+    align-items: center;
+    gap: clamp(6px, 1.4vw, 12px);
+    transform: translate(calc(var(--sweep) * -74vw), calc(22svh - var(--out) * 20svh)) scale(calc(1 + var(--sweep) * .2));
+  }
+
+  .deck-reels .reel {
+    width: clamp(62px, 20vw, 152px);
+    border-radius: 10px;
+    transform:
+      translateX(calc((1 - var(--spread)) * var(--k) * -72%))
+      translateY(calc((1 - var(--spread)) * var(--arc, 0px) * .55))
+      rotate(calc((1 - var(--spread)) * var(--rot, 0deg)));
+  }
+}
+
+.js:not(.rm) .deck .stage:has(.reel:focus-visible) {
+  --spread: 1;
+  --out: 1;
+  --sweep: 0;
+}
+
+.js:not(.rm) .deck .stage:has(.deck-actions :focus-visible) {
+  --spread: 0;
+  --out: 0;
+  --sweep: 0;
+}
+
+/* Reduced motion / no-JS: show finished copy + spread row in normal flow */
+.rm .deck .stage,
+html:not(.js) .deck .stage {
+  --spread: 1;
+  --out: 0;
+  --sweep: 0;
+  display: grid;
+  gap: clamp(32px, 5vh, 56px);
+  padding-block: clamp(72px, 10vh, 120px);
+}
+
+.rm .deck-copy,
+html:not(.js) .deck-copy {
+  max-width: min(760px, 100%);
+  transform: none;
+}
+
+.rm .deck-reels,
+html:not(.js) .deck-reels {
+  position: static;
+  padding-inline: 0;
+  padding-bottom: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  transform: none;
+}
+
+.rm .deck-reels .reel,
+html:not(.js) .deck-reels .reel {
+  width: clamp(110px, 17vw, 220px);
+  transform: none;
+}
+
+@media (max-width: 820px) {
+  :is(.rm, html:not(.js)) .deck-reels .reel {
+    width: min(42vw, 210px);
+  }
+
+  .js:not(.rm) .deck-reels:has(.reel:first-child:focus-visible) { justify-content: flex-start; }
+  .js:not(.rm) .deck-reels:has(.reel:last-child:focus-visible) { justify-content: flex-end; }
+}

@@ -1,0 +1,53 @@
+/* Scene 1 hero (Claude): footage shows only through the giant wordmark, then the wordmark
+   swells and the black falls away until the footage fills the screen.
+   --a: 0..1 over p .05-.75 (zoom), --b: 0..1 over p .45-.85 (black mask clears), --c: p .7-1 (line in) */
+.hero { --len: 260vh; background: var(--black); }
+.hero .stage { isolation: isolate; --a: clamp(0, (var(--p) - .05) / .7, 1); --b: clamp(0, (var(--p) - .45) / .4, 1); --c: clamp(0, (var(--p) - .7) / .3, 1); }
+.hero-vids { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.hero-vids video { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.hero-mask {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgb(14 14 14 / calc(1 - var(--b)));
+  mix-blend-mode: multiply; isolation: auto;
+}
+.hero-word {
+  font-size: clamp(88px, 25vw, 460px); color: var(--white); white-space: nowrap;
+  transform: scale(calc(1 + var(--a) * var(--a) * 5));
+  transform-origin: 50% 52%;
+}
+.hero-script {
+  position: absolute; left: 50%; top: calc(50% + clamp(40px, 10vw, 190px));
+  font-size: clamp(36px, 7vw, 120px); line-height: 1;
+  transform: translate(-50%, calc(var(--a) * 60vh)) rotate(-6deg);
+}
+.hero-meta { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 22px; display: flex; justify-content: space-between; gap: 16px; color: var(--grey); translate: 0 calc(var(--a) * 80px); }
+.hero-line {
+  position: absolute; left: var(--gutter); bottom: clamp(60px, 12vh, 140px); max-width: 15ch;
+  font-size: clamp(48px, 9vw, 150px); color: var(--white);
+  opacity: var(--c);
+  translate: 0 calc((1 - var(--c)) * 40px);
+}
+.hero .stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(14 14 14 / calc(.32 * var(--c)));
+  pointer-events: none;
+}
+.hero-line, .hero-script, .hero-meta { z-index: 1; }
+/* no JS / reduced motion: show wordmark over footage, no blend tricks */
+.rm .hero-mask, html:not(.js) .hero-mask { background: rgb(14 14 14 / .55); mix-blend-mode: normal; }
+.rm .hero .stage, html:not(.js) .hero .stage { position: relative !important; min-height: 100svh; --a: 0; --c: 1; }
+:is(.rm, html:not(.js)) .hero-line { bottom: clamp(72px, 11svh, 125px); font-size: clamp(32px, 6vw, 84px); }
+:is(.rm, html:not(.js)) .hero .stage::after { display: none; }
+@media (max-width: 700px) {
+  .hero-vids { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .hero-word { font-size: 27vw; }
+}
+/* WebGL background (hero.js adds .hero-gl once it runs): the canvas replaces the black mask,
+   with the wordmark cut out of it; it fades with --b as the black used to. */
+.hero-bg { display: none; }
+.hero-gl .hero-bg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: calc(1 - var(--b)); pointer-events: none; }
+.hero-gl .hero-mask, .rm .hero-gl .hero-mask { background: none; mix-blend-mode: normal; }
+.hero-gl .hero-word { color: transparent; }
+.hero-gl .hero-script { color: var(--white); }
