@@ -69,7 +69,7 @@
       body=text.split('\n').slice(0,6).join('\n')+'\n\n[Your full brief has been copied. Paste it here.]';
       document.querySelector('#brief-status').textContent='Your brief is long, so it has been copied. Paste it into the email.';
     } else document.querySelector('#brief-status').textContent='Your email app should open with the brief filled in.';
-    location.href='mailto:castirostudios@gmail.com?subject='+encodeURIComponent('Project brief: '+document.querySelector('#summary-name').textContent)+'&body='+encodeURIComponent(body);
+    location.href='mailto:info@castiro.studio?subject='+encodeURIComponent('Project brief: '+document.querySelector('#summary-name').textContent)+'&body='+encodeURIComponent(body);
   });
   update();
 })();

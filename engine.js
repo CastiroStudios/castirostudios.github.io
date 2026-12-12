@@ -47,7 +47,9 @@
   // Lazy, visibility-driven muted videos.
   const vids = [...document.querySelectorAll('video[data-src]')];
   const visible = new Set();
-  const attach = video => { if (!video.hasAttribute('src')) video.src = video.dataset.src; };
+  // phones get the lighter data-src-sm copy when one exists
+  const small = matchMedia('(max-width: 700px)');
+  const attach = video => { if (!video.hasAttribute('src')) video.src = (small.matches && video.dataset.srcSm) || video.dataset.src; };
   const syncVideo = video => {
     if (visible.has(video) && !motion.matches && !document.hidden && !document.body.classList.contains('lightbox-open')) {
       attach(video);

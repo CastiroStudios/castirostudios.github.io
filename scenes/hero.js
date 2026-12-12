@@ -59,20 +59,24 @@ void main(){
 
   stage.classList.add('hero-gl');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // phones and touch devices: lower resolution and 30fps so the hero videos keep decoding smoothly
+  const lite = matchMedia('(max-width: 700px), (pointer: coarse)');
   let w = 0, h = 0, dpr = 1, inView = true, raf = 0, last = performance.now(), time = 0;
   const mouse = { x: .5, y: .45, tx: .5, ty: .45, power: 0, target: 0, live: false };
 
   const resize = () => {
     const r = stage.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    dpr = Math.min(devicePixelRatio || 1, lite.matches ? 1 : 1.5);
     w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height));
     out.width = Math.round(w * dpr); out.height = Math.round(h * dpr);
     // the field is soft, so it renders at a reduced size and is scaled up
-    gl2.width = Math.max(1, Math.round(w * .6)); gl2.height = Math.max(1, Math.round(h * .6));
+    const fs = lite.matches ? .4 : .6;
+    gl2.width = Math.max(1, Math.round(w * fs)); gl2.height = Math.max(1, Math.round(h * fs));
     gl.viewport(0, 0, gl2.width, gl2.height);
   };
 
   const draw = now => {
+    if (lite.matches && now - last < 30) return;
     const dt = Math.min(64, now - last); last = now;
     const p = parseFloat(section.style.getPropertyValue('--p')) || 0;
     const b = Math.min(1, Math.max(0, (p - .45) / .4));
