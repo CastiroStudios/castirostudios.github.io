@@ -7,9 +7,11 @@
   const word = section?.querySelector('.hero-word');
   const out = section?.querySelector('.hero-bg');
   if (!stage || !word || !out) return;
+  // static layout (reduced motion, or phones via engine.js lite mode): CSS shows the plain wordmark over the footage
+  if (document.documentElement.classList.contains('rm')) return;
 
   const gl2 = document.createElement('canvas');
-  const gl = gl2.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  const gl = gl2.getContext('webgl', { antialias: false, premultipliedAlpha: false });
   const ctx = out.getContext('2d');
   if (!gl || !ctx) return; // CSS keeps the original black mask
 
@@ -63,6 +65,13 @@ void main(){
   const lite = matchMedia('(max-width: 700px), (pointer: coarse)');
   let w = 0, h = 0, dpr = 1, inView = true, raf = 0, last = performance.now(), time = 0;
   const mouse = { x: .5, y: .45, tx: .5, ty: .45, power: 0, target: 0, live: false };
+  // wordmark font and unscaled box, read once per resize/font load instead of every frame (forced style recalc)
+  let font = null;
+  const measureWord = () => {
+    const cs = getComputedStyle(word);
+    font = { style: cs.fontStyle, weight: cs.fontWeight, size: parseFloat(cs.fontSize), family: cs.fontFamily,
+      spacing: parseFloat(cs.letterSpacing) || 0, left: word.offsetLeft, top: word.offsetTop, w: word.offsetWidth, h: word.offsetHeight };
+  };
 
   const resize = () => {
     const r = stage.getBoundingClientRect();
@@ -73,6 +82,7 @@ void main(){
     const fs = lite.matches ? .4 : .6;
     gl2.width = Math.max(1, Math.round(w * fs)); gl2.height = Math.max(1, Math.round(h * fs));
     gl.viewport(0, 0, gl2.width, gl2.height);
+    measureWord();
   };
 
   const draw = now => {
@@ -80,7 +90,7 @@ void main(){
     const dt = Math.min(64, now - last); last = now;
     const p = parseFloat(section.style.getPropertyValue('--p')) || 0;
     const b = Math.min(1, Math.max(0, (p - .45) / .4));
-    if (b >= 1) return; // fully faded: footage owns the screen
+    if (b >= 1) return false; // fully faded: footage owns the screen, stop until scroll restarts it
     if (!motion.matches) time += dt / 1000;
     if (!mouse.live) { mouse.tx = .5 + .28 * Math.cos(time * .23); mouse.ty = .5 + .2 * Math.sin(time * .31); mouse.target = .45; }
     mouse.x += (mouse.tx - mouse.x) * .08; mouse.y += (mouse.ty - mouse.y) * .08;
@@ -96,25 +106,24 @@ void main(){
     ctx.globalCompositeOperation = 'copy';
     ctx.drawImage(gl2, 0, 0, out.width, out.height);
     // cut the wordmark out, matching the h1's live position and scroll zoom
-    const sr = stage.getBoundingClientRect(), wr = word.getBoundingClientRect();
-    const cs = getComputedStyle(word);
-    const scale = word.offsetWidth ? wr.width / word.offsetWidth : 1;
+    // scale mirrors hero.css: --a = clamp((p - .05) / .7), scale(1 + a*a*5), origin 50% 52%
+    const a = Math.min(1, Math.max(0, (p - .05) / .7)), scale = 1 + a * a * 5;
     ctx.globalCompositeOperation = 'destination-out';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * scale}px ${cs.fontFamily}`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${(parseFloat(cs.letterSpacing) || 0) * scale}px`;
+    ctx.font = `${font.style} ${font.weight} ${font.size * scale}px ${font.family}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${font.spacing * scale}px`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const text = word.textContent.trim().toUpperCase();
     const m = ctx.measureText(text);
-    const cx = wr.left - sr.left + wr.width / 2, cy = wr.top - sr.top + wr.height / 2;
+    const oy = font.top + font.h * .52;
+    const cx = font.left + font.w / 2, cy = oy + (font.h / 2 - font.h * .52) * scale;
     ctx.fillText(text, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
   };
 
   const loop = now => {
     raf = 0;
     if (!inView || document.hidden) return;
-    draw(now);
-    if (!motion.matches) raf = requestAnimationFrame(loop);
+    if (draw(now) !== false && !motion.matches) raf = requestAnimationFrame(loop);
   };
   const kick = () => { if (!raf && inView && !document.hidden) raf = requestAnimationFrame(loop); };
 
@@ -134,6 +143,6 @@ void main(){
   new ResizeObserver(() => { resize(); kick(); }).observe(stage);
   document.addEventListener('visibilitychange', kick);
   document.addEventListener('scenes:frame', kick);
-  document.fonts?.addEventListener?.('loadingdone', kick);
+  document.fonts?.addEventListener?.('loadingdone', () => { measureWord(); kick(); });
   resize(); kick();
 })();

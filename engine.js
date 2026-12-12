@@ -6,36 +6,50 @@
                          until its top reaches the viewport top. For parallax outside pinned scenes.
    - video[data-src]     src attached when within 1.5 screens, plays while visible, pauses otherwise. Always muted.
    - [data-full]         click opens the shared lightbox (#lightbox) with that full cut; data-title optional.
-   - html.rm             set when prefers-reduced-motion: scenes collapse, --p and --e forced to 1 in CSS. */
+   - html.rm             set when prefers-reduced-motion, and on phones/touch screens (lite): scenes collapse,
+                         --p and --e forced to 1 in CSS. Lite keeps videos playing, at most LITE_VIDEOS at a time. */
 (() => {
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // phones and touch screens dropped frames on the pinned scroll scenes, so they get the static layout
+  const lite = matchMedia('(max-width: 820px), (pointer: coarse)');
+  const LITE_VIDEOS = 4;
+  const still = () => motion.matches || lite.matches;
   root.classList.add('js');
-  root.classList.toggle('rm', motion.matches);
+  root.classList.toggle('rm', still());
 
   const scenes = [...document.querySelectorAll('.scene > .stage')];
   const enters = [...document.querySelectorAll('[data-enter]')];
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
   let vh = innerHeight, ticking = false;
 
+  // an unchanged custom property still invalidates the whole subtree's style, so only write real changes
+  const set = (el, name, value) => { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); };
+  const near = r => !(r.bottom < -vh || r.top > vh * 2);
   const frame = () => {
     ticking = false;
-    if (motion.matches) return;
+    if (still()) return;
+    // read all geometry first, then write: interleaving forced a style + layout pass per scene on phones
+    const sceneReads = [], enterReads = [];
     for (const stage of scenes) {
-      const s = stage.parentElement;
-      const r = s.getBoundingClientRect();
-      if (r.bottom < -vh || r.top > vh * 2) continue;
-      const span = r.height - stage.offsetHeight;
-      const p = span > 0 ? (span + r.top < 1 ? 1 : clamp(-r.top / span)) : clamp(1 - r.top / vh);
-      s.style.setProperty('--p', p.toFixed(4));
-      s.classList.toggle('is-active', r.top <= 0 && r.bottom >= stage.offsetHeight);
+      const r = stage.parentElement.getBoundingClientRect();
+      if (near(r)) sceneReads.push([stage, r, stage.offsetHeight]);
     }
     for (const el of enters) {
       const r = el.getBoundingClientRect();
-      if (r.bottom < -vh || r.top > vh * 2) continue;
-      const remaining = root.scrollHeight - vh - scrollY;
+      if (near(r)) enterReads.push([el, r]);
+    }
+    const remaining = enterReads.length ? root.scrollHeight - vh - scrollY : 0;
+    for (const [stage, r, sh] of sceneReads) {
+      const s = stage.parentElement;
+      const span = r.height - sh;
+      const p = span > 0 ? (span + r.top < 1 ? 1 : clamp(-r.top / span)) : clamp(1 - r.top / vh);
+      set(s, '--p', p.toFixed(4));
+      s.classList.toggle('is-active', r.top <= 0 && r.bottom >= sh);
+    }
+    for (const [el, r] of enterReads) {
       const travel = Math.min(vh, Math.max(1, vh - r.top + remaining));
-      el.style.setProperty('--e', clamp((vh - r.top) / travel).toFixed(4));
+      set(el, '--e', clamp((vh - r.top) / travel).toFixed(4));
     }
     document.dispatchEvent(new CustomEvent('scenes:frame'));
   };
@@ -50,32 +64,40 @@
   // phones get the lighter data-src-sm copy when one exists
   const small = matchMedia('(max-width: 700px)');
   const attach = video => { if (!video.hasAttribute('src')) video.src = (small.matches && video.dataset.srcSm) || video.dataset.src; };
-  const syncVideo = video => {
-    if (visible.has(video) && !motion.matches && !document.hidden && !document.body.classList.contains('lightbox-open')) {
-      attach(video);
-      video.play().catch(() => {});
-    } else {
-      video.pause();
+  // plays visible videos in page order; lite caps how many decode at once
+  const syncVisible = () => {
+    let slots = lite.matches ? LITE_VIDEOS : Infinity;
+    const allowed = !motion.matches && !document.hidden && !document.body.classList.contains('lightbox-open');
+    for (const video of vids) {
+      if (allowed && visible.has(video) && slots-- > 0) {
+        attach(video);
+        video.play().catch(() => {});
+      } else if (!video.paused) {
+        video.pause();
+      }
     }
   };
-  const syncVisible = () => visible.forEach(syncVideo);
-  motion.addEventListener('change', () => {
-    root.classList.toggle('rm', motion.matches);
+  const restyle = () => {
+    root.classList.toggle('rm', still());
     syncVisible();
     request();
-  });
+  };
+  motion.addEventListener('change', restyle);
+  lite.addEventListener('change', restyle);
   document.addEventListener('visibilitychange', syncVisible);
   vids.forEach(v => { v.muted = true; v.playsInline = true; v.loop = true; });
   if ('IntersectionObserver' in window) {
     const near = new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting && !motion.matches) attach(e.target);
+      // lite attaches on play instead: preloading every nearby video is what it can't afford
+      if (e.isIntersecting && !still()) attach(e.target);
     }), { rootMargin: '150% 0px' });
-    const seen = new IntersectionObserver(es => es.forEach(e => {
-      const v = e.target;
-      if (e.isIntersecting && e.intersectionRatio > 0) visible.add(v);
-      else visible.delete(v);
-      syncVideo(v);
-    }), { threshold: 0.01 });
+    const seen = new IntersectionObserver(es => {
+      for (const e of es) {
+        if (e.isIntersecting && e.intersectionRatio > 0) visible.add(e.target);
+        else visible.delete(e.target);
+      }
+      syncVisible();
+    }, { threshold: 0.01 });
     vids.forEach(v => { near.observe(v); seen.observe(v); });
   }
 

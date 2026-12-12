@@ -2,12 +2,11 @@
   display: grid;
   place-items: center;
   min-height: 100svh;
-  container-type: inline-size;
   isolation: isolate;
 }
 
 .views-spiral {
-  --spiral-size: min(100cqw, 100svh);
+  --spiral-size: min(100vw, 100svh);
   --unit: calc(var(--spiral-size) / 100);
   --unwind: clamp(0, var(--p) / .55, 1);
   --unwind-ease: calc(1 - (1 - var(--unwind)) * (1 - var(--unwind)));
@@ -24,13 +23,16 @@
   will-change: transform;
 }
 
-.views-spiral .reel {
+/* views.js adds .views-js and writes each reel's size and transform itself: these var/trig chains
+   re-resolved on every scroll frame and were the scene's main cost on phones. Kept as the no-JS fallback. */
+.views-spiral .reel { grid-area: 1 / 1; }
+
+.views-spiral:not(.views-js) .reel {
   --t: calc(var(--i) / 21);
   --size-curve: calc(.3 * var(--t) + .7 * var(--t) * var(--t));
   --h: calc(var(--unit) * (3 + 18 * var(--size-curve)));
   --r: calc(var(--unit) * (14 + 24.5 * var(--t) + (1.5 + 1.5 * var(--t)) * var(--drift)));
   --theta: calc((-150 + var(--i) * 30.5) * 1deg);
-  grid-area: 1 / 1;
   width: calc(var(--h) * 9 / 16);
   height: var(--h);
   border-radius: clamp(2px, calc(var(--h) * .08), 14px);
@@ -52,7 +54,7 @@
 }
 
 .views-heading {
-  --unit: calc(min(100cqw, 100svh) / 100);
+  --unit: calc(min(100vw, 100svh) / 100);
   position: absolute;
   inset: 50% auto auto 50%;
   translate: -50% -50%;

@@ -23,6 +23,12 @@
     let idleTimer;
     let dismissTimer;
     let appearances = 0;
+    // page size cached: reading scrollHeight on every scroll event forced a layout per event on phones
+    let scrollRange = 0, viewHeight = 0;
+    function measure() {
+      scrollRange = root.scrollHeight - root.clientHeight;
+      viewHeight = root.clientHeight;
+    }
 
     function dismiss() {
       clearTimeout(dismissTimer);
@@ -31,7 +37,6 @@
     }
 
     function canShow() {
-      const scrollRange = root.scrollHeight - root.clientHeight;
       const position = window.scrollY;
       if (!completed && scrollRange > 0 && position > scrollRange * 0.85) {
         completed = true;
@@ -42,11 +47,12 @@
       const focused = document.activeElement;
       return !completed && appearances < 2 && !loader?.isConnected &&
         !document.hidden && !body.classList.contains('lightbox-open') &&
-        (!banner || banner.hidden) && scrollRange - position > root.clientHeight &&
+        (!banner || banner.hidden) && scrollRange - position > viewHeight &&
         !focused?.isContentEditable && !focused?.closest(textField);
     }
 
     function show() {
+      measure();
       if (!canShow()) return;
       const behindNote = document.elementFromPoint(root.clientWidth / 2, root.clientHeight - 36);
       note.classList.toggle('on-grey-section', Boolean(behindNote?.closest('.on-grey')));
@@ -62,6 +68,8 @@
       if (canShow()) idleTimer = setTimeout(show, idleDelay);
     }
 
+    measure();
+    window.addEventListener('resize', measure, { capture: true, passive: true });
     for (const event of ['scroll', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click', 'resize']) {
       window.addEventListener(event, restart, { capture: true, passive: true });
     }
