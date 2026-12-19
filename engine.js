@@ -6,15 +6,16 @@
                          until its top reaches the viewport top. For parallax outside pinned scenes.
    - video[data-src]     src attached when within 1.5 screens, plays while visible, pauses otherwise. Always muted.
    - [data-full]         click opens the shared lightbox (#lightbox) with that full cut; data-title optional.
-   - html.rm             set when prefers-reduced-motion, and on phones/touch screens (lite): scenes collapse,
-                         --p and --e forced to 1 in CSS. Lite keeps videos playing, at most LITE_VIDEOS at a time. */
+   - html.rm             set only for prefers-reduced-motion: scenes collapse, --p and --e forced to 1 in CSS.
+   Phones/touch (lite) keep the animations; at most LITE_VIDEOS videos play at once. */
 (() => {
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  // phones and touch screens dropped frames on the pinned scroll scenes, so they get the static layout
+  // phones and touch screens keep every scroll animation but get a cheaper frame: only scenes near the screen are
+  // updated and few videos decode at once. Only prefers-reduced-motion gets the static layout.
   const lite = matchMedia('(max-width: 820px), (pointer: coarse)');
-  const LITE_VIDEOS = 4;
-  const still = () => motion.matches || lite.matches;
+  const LITE_VIDEOS = 5;
+  const still = () => motion.matches;
   root.classList.add('js');
   root.classList.toggle('rm', still());
 
@@ -25,7 +26,7 @@
 
   // an unchanged custom property still invalidates the whole subtree's style, so only write real changes
   const set = (el, name, value) => { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); };
-  const near = r => !(r.bottom < -vh || r.top > vh * 2);
+  const near = r => lite.matches ? !(r.bottom < -vh * .5 || r.top > vh * 1.5) : !(r.bottom < -vh || r.top > vh * 2);
   const frame = () => {
     ticking = false;
     if (still()) return;
@@ -89,7 +90,7 @@
   if ('IntersectionObserver' in window) {
     const near = new IntersectionObserver(es => es.forEach(e => {
       // lite attaches on play instead: preloading every nearby video is what it can't afford
-      if (e.isIntersecting && !still()) attach(e.target);
+      if (e.isIntersecting && !still() && !lite.matches) attach(e.target);
     }), { rootMargin: '150% 0px' });
     const seen = new IntersectionObserver(es => {
       for (const e of es) {

@@ -1,0 +1,13 @@
+.nav { transition: transform .3s ease-out; }
+.nav.is-tucked { transform: translateY(-100%); }
+.views-spiral { cursor: grab; }
+.views-spiral:active { cursor: grabbing; }
+
+.lightbox-steps { position: absolute; right: 16px; bottom: 14px; display: flex; gap: 8px; }
+.lightbox-steps button { min-height: 44px; padding: 0 16px; border: 1px solid var(--white); border-radius: 999px; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.lightbox-steps button:hover { background: var(--red); border-color: var(--red); }
+
+.play-tip { position: fixed; z-index: 70; top: 0; left: 0; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--red); color: var(--white); font: 700 13px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity .15s; will-change: transform; }
+.play-tip.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .nav, .play-tip { transition: none; } }
+#lightbox [data-lightbox-title] { max-width: calc(100% - 220px); }
