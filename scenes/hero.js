@@ -56,13 +56,17 @@ void main(){
   const loc = gl.getAttribLocation(prog, "a");
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  let still = false; // phones: the field is drawn once per resize, then reused
   const u = name => gl.getUniformLocation(prog, name);
   const uR = u('R'), uT = u('T'), uS = u('S'), uP = u('P'), uM = u('M');
 
   stage.classList.add('hero-gl');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  // phones and touch devices: lower resolution and 30fps so the hero videos keep decoding smoothly
+  // phones and touch devices: lower resolution, and a still field instead of a running one
   const lite = matchMedia('(max-width: 700px), (pointer: coarse)');
+  // a WebGL buffer is cleared after each frame, so the reusable copy lives in its own 2D canvas
+  const fieldCtx = document.createElement('canvas').getContext('2d');
+  let drawnP = -1;
   let w = 0, h = 0, dpr = 1, inView = true, raf = 0, last = performance.now(), time = 0;
   const mouse = { x: .5, y: .45, tx: .5, ty: .45, power: 0, target: 0, live: false };
   // wordmark font and unscaled box, read once per resize/font load instead of every frame (forced style recalc)
@@ -75,7 +79,7 @@ void main(){
 
   const resize = () => {
     const r = stage.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, lite.matches ? 1 : 1.5);
+    dpr = Math.min(devicePixelRatio || 1, lite.matches ? 2 : 1.5);
     w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height));
     out.width = Math.round(w * dpr); out.height = Math.round(h * dpr);
     // the field is soft, so it renders at a reduced size and is scaled up
@@ -83,28 +87,36 @@ void main(){
     gl2.width = Math.max(1, Math.round(w * fs)); gl2.height = Math.max(1, Math.round(h * fs));
     gl.viewport(0, 0, gl2.width, gl2.height);
     measureWord();
+    out.style.transformOrigin = `${font.left + font.w / 2}px ${font.top + font.h * .52}px`;
+    still = false; drawnP = -1;
   };
 
   const draw = now => {
-    if (lite.matches && now - last < 30) return;
     const dt = Math.min(64, now - last); last = now;
-    const p = parseFloat(section.style.getPropertyValue('--p')) || 0;
+    // phone.css zooms and fades the finished canvas itself, so it is drawn once at p = 0
+    const p = document.documentElement.classList.contains('sda') ? 0 : section.sceneP || 0;
     const b = Math.min(1, Math.max(0, (p - .45) / .4));
     if (b >= 1) return false; // fully faded: footage owns the screen, stop until scroll restarts it
+    // phones redraw only when the scroll moved the wordmark; an idle hero costs nothing but its video
+    if (lite.matches) { if (p === drawnP) return false; drawnP = p; }
     if (!motion.matches) time += dt / 1000;
     if (!mouse.live) { mouse.tx = .5 + .28 * Math.cos(time * .23); mouse.ty = .5 + .2 * Math.sin(time * .31); mouse.target = .45; }
     mouse.x += (mouse.tx - mouse.x) * .08; mouse.y += (mouse.ty - mouse.y) * .08;
     mouse.power += (mouse.target - mouse.power) * .06;
     if (mouse.live) mouse.target = Math.max(.35, mouse.target * .96);
 
+    if (!lite.matches || !still) {
     gl.uniform2f(uR, gl2.width, gl2.height);
     gl.uniform1f(uT, time); gl.uniform1f(uS, p);
     gl.uniform1f(uP, mouse.power); gl.uniform2f(uM, mouse.x, 1 - mouse.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (lite.matches) { fieldCtx.canvas.width = gl2.width; fieldCtx.canvas.height = gl2.height; fieldCtx.drawImage(gl2, 0, 0); }
+    still = true;
+    }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'copy';
-    ctx.drawImage(gl2, 0, 0, out.width, out.height);
+    ctx.drawImage(lite.matches ? fieldCtx.canvas : gl2, 0, 0, out.width, out.height);
     // cut the wordmark out, matching the h1's live position and scroll zoom
     // scale mirrors hero.css: --a = clamp((p - .05) / .7), scale(1 + a*a*5), origin 50% 52%
     const a = Math.min(1, Math.max(0, (p - .05) / .7)), scale = 1 + a * a * 5;
@@ -143,6 +155,6 @@ void main(){
   new ResizeObserver(() => { resize(); kick(); }).observe(stage);
   document.addEventListener('visibilitychange', kick);
   document.addEventListener('scenes:frame', kick);
-  document.fonts?.addEventListener?.('loadingdone', () => { measureWord(); kick(); });
+  document.fonts?.addEventListener?.('loadingdone', () => { measureWord(); drawnP = -1; kick(); });
   resize(); kick();
 })();

@@ -6,6 +6,7 @@
   const reels = [...spiral.querySelectorAll('.reel')];
 
   // Same geometry as the fallback rules in views.css, computed here so scroll frames don't re-resolve trig var chains.
+  const lite = matchMedia('(max-width: 820px), (pointer: coarse)');
   let unit = 0, lastDrift = -1;
   const size = () => {
     unit = spiral.offsetWidth / 100;
@@ -31,11 +32,12 @@
 
   const update = () => {
     // inline value the engine wrote; the static layout (html.rm) means finished, matching the CSS --p: 1
-    const raw = document.documentElement.classList.contains('rm') ? 1 : parseFloat(scene.style.getPropertyValue('--p'));
+    const raw = document.documentElement.classList.contains('rm') ? 1 : scene.sceneP;
     const progress = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 1;
     const value = String(Math.floor(progress * 10));
     if (count.textContent !== value) count.textContent = value;
-    place(Math.round(Math.max(0, Math.min(1, (progress - .55) / .45)) * 1000) / 1000);
+    // phones: the ring turns as one layer, its reels keep their finished places
+    place(lite.matches ? 1 : Math.round(Math.max(0, Math.min(1, (progress - .55) / .45)) * 1000) / 1000);
   };
 
   spiral.classList.add('views-js');

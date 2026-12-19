@@ -14,10 +14,16 @@
   // phones and touch screens keep every scroll animation but get a cheaper frame: only scenes near the screen are
   // updated and few videos decode at once. Only prefers-reduced-motion gets the static layout.
   const lite = matchMedia('(max-width: 820px), (pointer: coarse)');
-  const LITE_VIDEOS = 5;
+  const LITE_VIDEOS = 3;
   const still = () => motion.matches;
   root.classList.add('js');
-  root.classList.toggle('rm', still());
+  // phone.css moves the pinned scenes on native scroll timelines (html.sda); then --p stays at its default of 1
+  const portrait = matchMedia('(max-width: 820px) and (orientation: portrait)');
+  const canNative = !!document.querySelector('link[href*="phone.css"]') && 'CSS' in window
+    && CSS.supports('animation-timeline: --a') && CSS.supports('animation-range: contain 0% contain 100%');
+  const native = () => canNative && portrait.matches && !motion.matches;
+  const setModes = () => { root.classList.toggle('rm', still()); root.classList.toggle('sda', native()); };
+  setModes();
 
   const scenes = [...document.querySelectorAll('.scene > .stage')];
   const enters = [...document.querySelectorAll('[data-enter]')];
@@ -41,12 +47,14 @@
       if (near(r)) enterReads.push([el, r]);
     }
     const remaining = enterReads.length ? root.scrollHeight - vh - scrollY : 0;
+    const onTimeline = native();
     for (const [stage, r, sh] of sceneReads) {
       const s = stage.parentElement;
       const span = r.height - sh;
       const p = span > 0 ? (span + r.top < 1 ? 1 : clamp(-r.top / span)) : clamp(1 - r.top / vh);
-      set(s, '--p', p.toFixed(4));
-      s.classList.toggle('is-active', r.top <= 0 && r.bottom >= sh);
+      s.sceneP = p; // for scene scripts; native scenes skip the --p write because it restyles the whole scene
+      if (!onTimeline) set(s, '--p', p.toFixed(4));
+      else if (s.style.getPropertyValue('--p')) s.style.removeProperty('--p');
     }
     for (const [el, r] of enterReads) {
       const travel = Math.min(vh, Math.max(1, vh - r.top + remaining));
@@ -63,44 +71,68 @@
   const vids = [...document.querySelectorAll('video[data-src]')];
   const visible = new Set();
   // phones get the lighter data-src-sm copy when one exists
-  const small = matchMedia('(max-width: 700px)');
+  const small = matchMedia('(max-width: 700px), (pointer: coarse)');
+  const poster = video => { if (video.dataset.poster && !video.hasAttribute('poster')) video.poster = video.dataset.poster; };
   const attach = video => { if (!video.hasAttribute('src')) video.src = (small.matches && video.dataset.srcSm) || video.dataset.src; };
-  // plays visible videos in page order; lite caps how many decode at once
+  // lite plays only the LITE_VIDEOS closest to the middle of the screen
+  const offCentre = video => {
+    const r = video.getBoundingClientRect();
+    return Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - vh / 2);
+  };
   const syncVisible = () => {
-    let slots = lite.matches ? LITE_VIDEOS : Infinity;
+    const wanted = lite.matches
+      ? new Set([...visible].map(v => [v, offCentre(v)]).sort((a, b) => a[1] - b[1]).slice(0, LITE_VIDEOS).map(x => x[0]))
+      : visible;
     const allowed = !motion.matches && !document.hidden && !document.body.classList.contains('lightbox-open');
     for (const video of vids) {
-      if (allowed && visible.has(video) && slots-- > 0) {
+      if (allowed && wanted.has(video)) {
         attach(video);
-        video.play().catch(() => {});
+        if (video.paused) video.play().catch(() => {});
       } else if (!video.paused) {
         video.pause();
       }
     }
   };
+  // starting a decoder mid-scroll drops frames, so lite waits for a pause in the scroll (or 700ms of steady scrolling)
+  let settle = 0, waitingSince = 0;
+  const syncSoon = () => {
+    if (!lite.matches) return syncVisible();
+    for (const video of vids) if (!video.paused && !visible.has(video)) video.pause();
+    const now = performance.now();
+    if (!settle) waitingSince = now;
+    clearTimeout(settle);
+    settle = setTimeout(() => { settle = 0; syncVisible(); }, Math.max(0, Math.min(140, waitingSince + 700 - now)));
+  };
+  addEventListener('scroll', () => { if (lite.matches) syncSoon(); }, { passive: true });
+  // battery saver modes refuse autoplay until the visitor touches the page
+  addEventListener('touchend', () => { if (lite.matches) syncSoon(); }, { passive: true });
   const restyle = () => {
-    root.classList.toggle('rm', still());
+    setModes();
     syncVisible();
     request();
   };
   motion.addEventListener('change', restyle);
   lite.addEventListener('change', restyle);
+  portrait.addEventListener('change', restyle);
   document.addEventListener('visibilitychange', syncVisible);
   vids.forEach(v => { v.muted = true; v.playsInline = true; v.loop = true; });
   if ('IntersectionObserver' in window) {
     const near = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      poster(e.target);
       // lite attaches on play instead: preloading every nearby video is what it can't afford
-      if (e.isIntersecting && !still() && !lite.matches) attach(e.target);
+      if (!still() && !lite.matches) attach(e.target);
     }), { rootMargin: '150% 0px' });
+    let started = false; // first report (the hero) plays at once
     const seen = new IntersectionObserver(es => {
       for (const e of es) {
         if (e.isIntersecting && e.intersectionRatio > 0) visible.add(e.target);
         else visible.delete(e.target);
       }
-      syncVisible();
+      if (started) syncSoon(); else { started = true; syncVisible(); }
     }, { threshold: 0.01 });
     vids.forEach(v => { near.observe(v); seen.observe(v); });
-  }
+  } else vids.forEach(poster);
 
   // Shared lightbox.
   const box = document.getElementById('lightbox');

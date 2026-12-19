@@ -110,3 +110,11 @@
   .track-panel-wide .track-reels .reel { width: min(94vw, 89svh); }
 }
 
+/* Phones: the strip moves as one layer; reels stay put inside their panel, and the word changes colour
+   in four steps, so a scroll frame repaints almost nothing. */
+@media (max-width: 820px), (pointer: coarse) {
+  .js:not(.rm) .track-strip { will-change: transform; }
+  .js:not(.rm) .track-word { will-change: translate; --highlight: round(1 - max(var(--offset), -1 * var(--offset)), .25); }
+  .js:not(.rm) .track-reels { translate: none; }
+  .js:not(.rm) .track-reels .reel { translate: 0 var(--stagger); }
+}

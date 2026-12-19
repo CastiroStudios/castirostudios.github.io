@@ -26,9 +26,9 @@
     const pageLoaded = document.readyState === 'complete'
       ? Promise.resolve()
       : new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-    const posters = selectAll('.hero video[poster]').map(video => {
+    const posters = selectAll('.hero video').filter(video => video.offsetParent).map(video => {
       const poster = new Image();
-      poster.src = video.poster;
+      poster.src = video.poster || video.dataset.poster;
       return poster.decode();
     });
     const ready = Promise.allSettled([pageLoaded, ...posters]);

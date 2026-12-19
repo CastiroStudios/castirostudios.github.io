@@ -156,3 +156,10 @@
     max-width: 55ch;
   }
 }
+
+/* Phones: the frame grows by scaling (compositor only) instead of animating clip-path over a playing video. */
+@media (max-width: 820px) and (orientation: portrait) {
+  .js:not(.rm) .feature > .stage { --closed-edge: 0%; }
+  .js:not(.rm) .feature .feature-frame { clip-path: none; transform: scale(calc(.64 + .36 * var(--open))); will-change: transform; }
+  .js:not(.rm) .feature-copy { will-change: translate, opacity; }
+}

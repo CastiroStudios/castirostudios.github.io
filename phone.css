@@ -1,0 +1,108 @@
+/* Phones in portrait: the pinned scenes run on native scroll timelines, so the compositor moves them without any
+   per-frame JavaScript or style work. engine.js adds html.sda when the browser supports it and then leaves --p at 1.
+   Every keyframe percentage mirrors the --p range in the scene's own CSS; browsers without support keep that path. */
+@media (max-width: 820px) and (orientation: portrait) {
+  .sda .scene { view-timeline: --scene block; view-timeline-inset: 0px; } /* the default inset is scroll-padding-top */
+  /* :where keeps this below the per-scene rules, or its shorthand would reset their animation-name */
+  .sda .scene :where(.deck-copy, .deck-reels, .deck-reels .reel, .track-strip, .manifesto-reels .reel, .views-spiral,
+    .feature-frame, .feature-copy, .compare-drip, .hero-bg, .hero-script, .hero-meta, .hero-line) {
+    animation: linear both;
+    animation-timeline: --scene;
+    animation-range: contain 0% contain 100%;
+  }
+
+  /* hero: the canvas holds the cut-out wordmark and is scaled whole (hero.js sets its transform-origin) */
+  .sda .hero .hero-bg { animation-name: sda-hero-zoom, sda-hero-clear; will-change: transform, opacity; opacity: 1; }
+  .sda .hero .hero-word { transform: none; }
+  .sda .hero .hero-script { animation-name: sda-hero-script; will-change: transform; }
+  .sda .hero .hero-meta { animation-name: sda-hero-meta; will-change: translate; }
+  .sda .hero .hero-line { animation-name: sda-hero-line; will-change: translate, opacity; }
+
+  .sda .deck .deck-copy { animation-name: sda-deck-copy; }
+  .sda .deck .deck-reels { animation-name: sda-deck-row; }
+  .sda .deck .deck-reels .reel { animation-name: sda-deck-reel; }
+
+  .sda .track .track-strip { animation-name: sda-track; }
+  .sda .track .track-word { position: relative; color: var(--white); translate: none; }
+  .sda .track .track-word::after { content: attr(data-word); content: attr(data-word) / ""; position: absolute; inset: 0; color: var(--red); }
+  .sda .track :is(.track-word, .track-word::after) {
+    animation: sda-word-slide linear both;
+    animation-timeline: --scene;
+    animation-range: contain calc((var(--panel) - 1) * 25%) contain calc((var(--panel) + 1) * 25%);
+    will-change: translate;
+  }
+  .sda .track .track-word::after { animation-name: sda-word-red; will-change: opacity; }
+
+  .sda .manifesto .manifesto-reels .reel { animation-name: sda-drift; }
+  .sda .manifesto .manifesto-text span {
+    color: var(--white);
+    will-change: opacity; animation: sda-word-fill linear both;
+    animation-timeline: --scene;
+    animation-range: contain calc(var(--i) * 4.0526%) contain calc(var(--i) * 4.0526% + 8%);
+  }
+
+  .sda .views .views-spiral { animation-name: sda-ring; }
+
+  .sda .feature .feature-frame { animation-name: sda-feature-open; }
+  .sda .feature .feature-copy { animation-name: sda-feature-copy; }
+
+  .sda .compare .compare-drip { animation-name: sda-drip; }
+  .sda .compare .mark {
+    animation: sda-stamp linear both;
+    animation-timeline: --scene;
+    animation-range: contain calc(15% + var(--r) * 15%) contain calc(30% + var(--r) * 15%);
+  }
+
+  /* keyboard focus: drop the timeline so the scene's own :focus-visible rules can bring the control into view */
+  .sda .deck .stage:has(:focus-visible) :is(.deck-copy, .deck-reels, .reel),
+  .sda .track:has(.reel:focus-visible) .track-strip,
+  .sda .manifesto .reel:focus-visible,
+  .sda .views .views-spiral:has(.reel:focus-visible) { animation: none; }
+}
+
+@keyframes sda-hero-zoom { /* 1 + 5a² over p .05-.75 */
+  0%, 5% { transform: scale(1); } 22.5% { transform: scale(1.3125); } 40% { transform: scale(2.25); }
+  57.5% { transform: scale(3.8125); } 75%, 100% { transform: scale(6); }
+}
+@keyframes sda-hero-clear { 0%, 45% { opacity: 1; } 85%, 100% { opacity: 0; } }
+@keyframes sda-hero-script { 0%, 5% { transform: translate(-50%, 0vh) rotate(-6deg); } 75%, 100% { transform: translate(-50%, 60vh) rotate(-6deg); } }
+@keyframes sda-hero-meta { 0%, 5% { translate: 0 0; } 75%, 100% { translate: 0 80px; } }
+@keyframes sda-hero-line { 0%, 70% { opacity: 0; translate: 0 40px; } 100% { opacity: 1; translate: 0 0; } }
+
+@keyframes sda-deck-copy { 0%, 30% { transform: translateY(0); } 65%, 100% { transform: translateY(-115vh); } }
+@keyframes sda-deck-row {
+  0%, 30% { transform: translate(0, 22svh) scale(1); } 65%, 70% { transform: translate(0, 2svh) scale(1); }
+  100% { transform: translate(-74vw, 2svh) scale(1.2); }
+}
+@keyframes sda-deck-reel {
+  0%, 20% { transform: translateX(calc(var(--k) * -72%)) translateY(calc(var(--arc, 0px) * .55)) rotate(var(--rot, 0deg)); }
+  60%, 100% { transform: translateX(0%) translateY(0px) rotate(0deg); }
+}
+
+@keyframes sda-track { from { transform: translateX(0%); } to { transform: translateX(-400%); } }
+@keyframes sda-word-slide { from { translate: -12vw 0; } to { translate: 12vw 0; } }
+@keyframes sda-word-red { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+@keyframes sda-drift {
+  from { transform: translate3d(0vw, var(--y0, 60vh), 0) rotate(var(--r0, -6deg)); }
+  to { transform: translate3d(var(--dx, 0vw), var(--y1, -80vh), 0) rotate(var(--r1, 4deg)); }
+}
+@keyframes sda-word-fill { from { opacity: .62; } to { opacity: 1; } }
+
+@keyframes sda-ring { /* eased unwind over p 0-.55, then a 40deg drift */
+  0% { transform: rotate(-90deg) scale(.35); } 13.75% { transform: rotate(-50.6deg) scale(.634); }
+  27.5% { transform: rotate(-22.5deg) scale(.8375); } 41.25% { transform: rotate(-5.6deg) scale(.959); }
+  55% { transform: rotate(0deg) scale(1); } 100% { transform: rotate(40deg) scale(1); }
+}
+
+@keyframes sda-feature-open { 0% { transform: scale(.64); } 60%, 100% { transform: scale(1); } }
+@keyframes sda-feature-copy {
+  0%, 50% { opacity: 0; translate: 0 28px; } 56% { opacity: 0; translate: 0 23.8px; }
+  64% { opacity: 1; translate: 0 18.2px; } 90%, 100% { opacity: 1; translate: 0 0px; }
+}
+
+@keyframes sda-drip { 0% { transform: scaleY(.2); } 35%, 100% { transform: scaleY(1); } }
+@keyframes sda-stamp {
+  0% { opacity: 0; transform: scale(2.4) rotate(var(--tilt, -12deg)); } 40% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
